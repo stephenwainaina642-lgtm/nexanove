@@ -1,0 +1,91 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    scroll-behavior: smooth;
+  }
+  body {
+    @apply bg-canvas font-sans text-ink antialiased;
+  }
+  ::selection {
+    @apply bg-volt-200 text-navy-950;
+  }
+  :focus-visible {
+    @apply outline-none ring-2 ring-navy-500/40 ring-offset-1;
+  }
+}
+
+@layer components {
+  .card {
+    @apply rounded-2xl border border-navy-100 bg-white shadow-card;
+  }
+  .label {
+    @apply mb-1.5 block text-[13px] font-medium text-navy-800;
+  }
+  .input {
+    @apply w-full rounded-xl border border-navy-200 bg-white px-3.5 py-2.5 text-sm text-ink shadow-sm outline-none transition placeholder:text-slate-400 focus:border-navy-500 focus:ring-4 focus:ring-navy-500/10 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-500;
+  }
+  .input-error {
+    @apply border-red-400 focus:border-red-500 focus:ring-red-500/10;
+  }
+  .table-base {
+    @apply w-full min-w-[640px] border-collapse text-left text-sm;
+  }
+  .table-base thead th {
+    @apply whitespace-nowrap border-b border-navy-100 bg-navy-50/60 px-4 py-3 text-[11px] font-semibold uppercase tracking-wider text-navy-500;
+  }
+  .table-base tbody td {
+    @apply border-b border-navy-50 px-4 py-3.5 align-middle text-navy-900;
+  }
+  .table-base tbody tr:last-child td {
+    @apply border-b-0;
+  }
+  .table-base tbody tr {
+    @apply transition-colors hover:bg-navy-50/40;
+  }
+  .eyebrow {
+    @apply text-[11px] font-semibold uppercase tracking-[0.18em];
+  }
+  .nav-link {
+    @apply flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-navy-100/80 transition hover:bg-white/[0.06] hover:text-white;
+  }
+  .nav-link-active {
+    @apply bg-white/[0.09] text-white shadow-[inset_3px_0_0_0_theme(colors.volt.500)];
+  }
+}
+
+/* Leaflet fixes */
+.leaflet-container {
+  font-family: inherit;
+  background: #e8eef5;
+  z-index: 0;
+}
+.leaflet-container a {
+  color: #0b1f3a;
+}
+.nexa-pin {
+  background: transparent;
+  border: 0;
+}
+
+/* Thin, unobtrusive scrollbars on desktop */
+@media (min-width: 768px) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(100, 116, 139, 0.35) transparent;
+  }
+}
+
+/* Hide number input spinners for cleaner money fields */
+input[type='number']::-webkit-inner-spin-button,
+input[type='number']::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+input[type='number'] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
