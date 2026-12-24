@@ -1,0 +1,45 @@
+# Dependencies
+node_modules/
+/api/node_modules/
+/web/node_modules/
+
+# Environment variables
+/.env
+/api/.env
+/web/.env
+/.env.example
+/api/.env.example
+/web/.env.example
+
+# Storage directories
+/api/storage/
+/web/storage/
+
+# Runtime temp files
+/apps/api/test-output.txt
+
+# Logs
+/apps/api/logs/
+/web/logs/
+
+# IDE
+/.idea/
+/.web/
+
+# Package-lock.json/ yarn.lock
+/package-lock.json
+/api/package-lock.json
+/web/package-lock.json
+
+# Directory env (honored by npm 7+)
+/api/.env.local
+/web/.env.local
+
+# Vercel
+.vercel
+
+# Render
+/.render
+
+# Dummy env file to avoid edge cases
+/.envrc
