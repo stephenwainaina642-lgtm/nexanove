@@ -1,22 +1,20 @@
-import { useState, useEffect } from 'react';
+import { useCompanyContext } from '@/stores/company';
 import { useQuery } from '@tanstack/react-query';
-import { Link, useNavigate } from 'react-router-dom';
-import {
-  Package, ArrowRight, Button, EmptyState, Skeleton, SectionCard, StatCard, MiniStat,
-  formatKes, formatNumber, formatDateTime, BOOKING_STATUS, PAYMENT_STATUS,
-  statusMeta, TONE_CLASSES, TONE_DOT, SERVICE_LABELS, VEHICLE_CATEGORY_LABELS,
-} from '@/components/ui';
-import { apiGet, apiPost } from '@/lib/api';
-import { useAuthStore, useCompanyStore } from '@/stores/auth';
+import { apiGet } from '@/lib/api';
+import { SectionCard } from '@/components/portal/shared';
+import { EmptyState, Skeleton } from '@/components/ui/Feedback';
+import { Package } from 'lucide-react';
+import { Button } from '@/components/ui/Button';
 import { cn } from '@/lib/cn';
+import { TONE_CLASSES } from '@/lib/format';
+import { Input, Select } from '@/components/ui/Field';
 
 export function CompanyVehicles() {
-  const user = useAuthStore((s) => s.user)!;
-  const { company } = useCompanyStore();
-  const queryClient = useQueryClient();
+  const { company, can } = useCompanyContext();
 
   const { data: vehicles, isLoading } = useQuery({
     queryKey: ['companies', company?.id, 'vehicles'],
+    enabled: Boolean(company?.id),
     queryFn: () => apiGet<any[]>(`/api/v1/companies/${company?.id}/vehicles`),
     staleTime: 30_000,
   });
@@ -47,7 +45,7 @@ export function CompanyVehicles() {
             />
           ) : (
             <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-              {vehicles.map((v: any) => (
+              {(vehicles ?? []).map((v: any) => (
                 <div key={v.id} className="p-4 border rounded-xl border-navy-100 bg-navy-50 hover:border-navy-200 transition">
                   <div className="grid grid-cols-2 gap-2 mb-3">
                     <span className={cn('flex h-6 w-6 items-center justify-center rounded-xl', TONE_CLASSES.navy)}>{v.categoryConfig?.icon ? <Package className="h-3 w-3" /> : ''}</span>

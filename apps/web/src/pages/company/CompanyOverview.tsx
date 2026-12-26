@@ -1,22 +1,30 @@
-import { useState, useEffect } from 'react';
+import { useCompanyContext } from '@/stores/company';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useNavigate } from 'react-router-dom';
-import {
-  LayoutDashboard, ArrowRight, Button, EmptyState, Skeleton, SectionCard, StatCard, MiniStat,
-  formatKes, formatNumber, formatDateTime, BOOKING_STATUS, PAYMENT_STATUS,
-  statusMeta, TONE_CLASSES, TONE_DOT, SERVICE_LABELS, VEHICLE_CATEGORY_LABELS,
-} from '@/components/ui';
 import { apiGet } from '@/lib/api';
-import { useAuthStore } from '@/stores/auth';
-import { useCompanyStore } from '@/stores/company';
-import { cn } from '@/lib/cn';
+import { SectionCard } from '@/components/portal/shared';
+import { EmptyState, Skeleton } from '@/components/ui/Feedback';
+import { Building2, CheckCircle2, LayoutDashboard, Package, Truck, Users } from 'lucide-react';
+import { Button } from '@/components/ui/Button';
+import { StatCard } from '@/components/ui/StatCard';
+import { formatKes, formatNumber } from '@/lib/format';
+import { TrendChart } from '@/components/Charts';
 
 export function CompanyOverview() {
-  const user = useAuthStore((s) => s.user)!;
-  const { company, companies, can } = useCompanyStore();
-  const queryClient = useQueryClient();
+  const { company, companies } = useCompanyContext();
+  const navigate = useNavigate();
 
   const myCompany = companies.find((c) => c.id === company?.id) || companies[0] || null;
+
+  const companyId = myCompany?.id;
+
+  // Load company data
+  const { data: overview, isLoading } = useQuery({
+    queryKey: ['companies', companyId],
+    enabled: Boolean(companyId),
+    queryFn: () => apiGet<any>(`/api/v1/companies/${companyId}`),
+    staleTime: 30_000,
+  });
 
   if (!myCompany) return (
     <SectionCard>
@@ -29,20 +37,10 @@ export function CompanyOverview() {
     </SectionCard>
   );
 
-  const companyId = myCompany.id;
-
-  // Load company data
-  const { data: overview, isLoading } = useQuery({
-    queryKey: ['companies', companyId],
-    queryFn: () => apiGet<any>(`/api/v1/companies/${companyId}`),
-    staleTime: 30_000,
-  });
-
   if (isLoading) return <SectionCard><Skeleton key={0} className="h-[300px]" /></SectionCard>;
 
-  const companyData = overview?.data || myCompany;
+  const companyData = overview || myCompany;
 
-  const drivers = companyData?.membership?.effectivePermissions?.includes('drivers.manage') ? [] : [];
   const stats = companyData?.stats || {
     drivers: 0,
     vehicles: 0,
@@ -73,23 +71,19 @@ export function CompanyOverview() {
           <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-4">
             {/* Company stats */}
             <div>
-              <p className="text-[13px] font-semibold uppercase tracking-wider text-slate-500">Active drivers</p>
-              <StatCard value={formatNumber(stats.drivers)} hint={stats.drivers === 1 ? '1 driver' : `${stats.drivers} drivers`} icon={Users} tone="navy" />
+              <StatCard label="Active drivers" value={formatNumber(stats.drivers)} hint={stats.drivers === 1 ? '1 driver' : `${stats.drivers} drivers`} icon={Users} tone="navy" />
               <p className="mt-2 text-xs text-slate-500">Manage drivers and their profiles</p>
             </div>
             <div>
-              <p className="text-[13px] font-semibold uppercase tracking-wider text-slate-500">Vehicles</p>
-              <StatCard value={formatNumber(stats.vehicles)} hint={stats.vehicles === 1 ? '1 vehicle' : `${stats.vehicles} vehicles`} icon={Package} tone="navy" />
+              <StatCard label="Vehicles" value={formatNumber(stats.vehicles)} hint={stats.vehicles === 1 ? '1 vehicle' : `${stats.vehicles} vehicles`} icon={Package} tone="navy" />
               <p className="mt-2 text-xs text-slate-500">Manage fleet and assignments</p>
             </div>
             <div>
-              <p className="text-[13px] font-semibold uppercase tracking-wider text-slate-500">Active bookings</p>
-              <StatCard value={formatNumber(stats.activeBookings)} hint={stats.activeBookings === 1 ? '1 active' : `${stats.activeBookings} active`} icon={Truck} tone="navy" />
+              <StatCard label="Active bookings" value={formatNumber(stats.activeBookings)} hint={stats.activeBookings === 1 ? '1 active' : `${stats.activeBookings} active`} icon={Truck} tone="navy" />
               <p className="mt-2 text-xs text-slate-500">Currently on trips</p>
             </div>
             <div>
-              <p className="text-[13px] font-semibold uppercase tracking-wider text-slate-500">Completed</p>
-              <StatCard value={formatNumber(stats.completedBookings)} hint={stats.completedBookings === 1 ? '1 completed' : `${stats.completedBookings} completed`} icon={CheckCircle2} tone="green" />
+              <StatCard label="Completed" value={formatNumber(stats.completedBookings)} hint={stats.completedBookings === 1 ? '1 completed' : `${stats.completedBookings} completed`} icon={CheckCircle2} tone="green" />
               <p className="mt-2 text-xs text-slate-500">Delivered trips</p>
             </div>
           </div>

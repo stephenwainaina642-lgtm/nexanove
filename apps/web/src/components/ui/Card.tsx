@@ -12,12 +12,13 @@ export function CardHeader({
   className,
   icon,
 }: {
-  title: ReactNode;
+  title?: ReactNode;
   description?: ReactNode;
   actions?: ReactNode;
   className?: string;
   icon?: ReactNode;
 }) {
+  if (!title && !description && !actions && !icon) return null;
   return (
     <div className={cn('flex flex-wrap items-start justify-between gap-3 border-b border-navy-50 px-5 py-4 sm:px-6', className)}>
       <div className="flex min-w-0 items-start gap-3">

@@ -1,23 +1,19 @@
-import { useState, useEffect } from 'react';
+import { useCompanyContext } from '@/stores/company';
 import { useQuery } from '@tanstack/react-query';
-import { Link, useNavigate } from 'react-router-dom';
-import {
-  Wallet, ArrowRight, Button, EmptyState, Skeleton, SectionCard, StatCard, MiniStat,
-  formatKes, formatNumber, formatDateTime, BOOKING_STATUS, PAYMENT_STATUS,
-  PAYOUT_STATUS, TICKET_STATUS, statusMeta, TONE_CLASSES, TONE_DOT,
-} from '@/components/ui';
 import { apiGet } from '@/lib/api';
-import { useAuthStore } from '@/stores/auth';
-import { useCompanyStore } from '@/stores/company';
-import { cn } from '@/lib/cn';
+import { SectionCard } from '@/components/portal/shared';
+import { Skeleton } from '@/components/ui/Feedback';
+import { CheckCircle2, Clock, Package, Tags, Wallet } from 'lucide-react';
+import { StatCard } from '@/components/ui/StatCard';
+import { formatDateTime, formatKes } from '@/lib/format';
+import { Button } from '@/components/ui/Button';
 
 export function CompanyEarnings() {
-  const user = useAuthStore((s) => s.user)!;
-  const { company } = useCompanyStore();
-  const queryClient = useQueryClient();
+  const { company } = useCompanyContext();
 
   const { data: earnings, isLoading } = useQuery({
     queryKey: ['companies', company?.id, 'earnings'],
+    enabled: Boolean(company?.id),
     queryFn: () => apiGet<any>(`/api/v1/companies/${company?.id}/earnings`),
     staleTime: 30_000,
   });

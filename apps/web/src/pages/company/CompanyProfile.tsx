@@ -1,22 +1,20 @@
-import { useState, useEffect } from 'react';
+import { useCompanyContext } from '@/stores/company';
 import { useQuery } from '@tanstack/react-query';
-import { Link, useNavigate } from 'react-router-dom';
-import {
-  Building2, ArrowRight, Button, EmptyState, Skeleton, SectionCard, StatCard, MiniStat,
-  formatKes, formatNumber, formatDateTime,
-} from '@/components/ui';
-import { apiGet, apiPatch } from '@/lib/api';
-import { useAuthStore } from '@/stores/auth';
-import { useCompanyStore } from '@/stores/company';
-import { cn } from '@/lib/cn';
+import { apiGet } from '@/lib/api';
+import { SectionCard } from '@/components/portal/shared';
+import { Skeleton } from '@/components/ui/Feedback';
+import { Building2, CheckCircle2, Package, Users } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { StatCard } from '@/components/ui/StatCard';
+import { maskPhone } from '@/lib/format';
+import { Button } from '@/components/ui/Button';
 
 export function CompanyProfile() {
-  const user = useAuthStore((s) => s.user)!;
-  const { company } = useCompanyStore();
-  const queryClient = useQueryClient();
+  const { company } = useCompanyContext();
 
   const { data: profile, isLoading } = useQuery({
     queryKey: ['companies', company?.id || 'mine'],
+    enabled: Boolean(company?.id),
     queryFn: () => apiGet<any>(`/api/v1/companies/${company?.id || 'mine'}`),
     staleTime: 30_000,
   });

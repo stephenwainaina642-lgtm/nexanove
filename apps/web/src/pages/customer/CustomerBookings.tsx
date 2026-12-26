@@ -1,14 +1,14 @@
-import { useState, useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Link, useNavigate } from 'react-router-dom';
-import { Truck, Package, CheckCircle2, CalendarClock, Clock, ShieldAlert, Calendar, MapPin, Receipt, Headphones, EmptyState, Skeleton, Button, badgeClasses, formatKes } from '@/components/ui';
 import { apiGet } from '@/lib/api';
-import { useAuthStore } from '@/stores/auth';
-import { formatDateTime, formatKes, formatNumber } from '@/lib/format';
-import { BOOKING_STATUS, PAYMENT_STATUS, SERVICE_LABELS } from '@/lib/format';
-import { useDebounced } from '@/lib/hooks';
-import { cn } from '@/lib/cn';
-import { SectionCard, EmptyState, Skeleton, StatCard, MiniStat } from '@/components/ui';
+import { SectionCard, ServiceIcon } from '@/components/portal/shared';
+import { EmptyState, Skeleton } from '@/components/ui/Feedback';
+import { CheckCircle2, ChevronDown, MapPin, Package, Plus, Receipt, Truck } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Button, buttonClasses } from '@/components/ui/Button';
+import { StatCard } from '@/components/ui/StatCard';
+import { SERVICE_LABELS, VEHICLE_CATEGORY_LABELS, formatDateTime, formatKes, formatNumber } from '@/lib/format';
+import { BookingStatusBadge } from '@/components/ui/Badge';
 
 const ACTIVE_STATUSES = [
   'PENDING_CONFIRMATION',
@@ -23,13 +23,12 @@ const ACTIVE_STATUSES = [
 ];
 
 export function CustomerBookings() {
-  const user = useAuthStore((s) => s.user)!;
   const [statusFilter, setStatusFilter] = useState<'ACTIVE' | 'COMPLETED' | 'CANCELLED' | 'DISPUTED' | 'ALL'>('ACTIVE');
-  const [search, setSearch] = useState<string>('');
-  const [page, setPage] = useState(1);
+  const [search] = useState<string>('');
+  const [page] = useState(1);
   const [limit] = useState(20);
 
-  const { data, isLoading, isError, refetch } = useQuery({
+  const { data, isLoading } = useQuery({
     queryKey: ['bookings', 'customer', statusFilter, search, page],
     queryFn: () => apiGet<{ data: any[]; pagination: { page: number; limit: number; total: number; pages: number } }>('/api/v1/bookings', {
       limit,
@@ -40,7 +39,6 @@ export function CustomerBookings() {
   });
 
   const bookings = data?.data ?? [];
-  const pagination = data?.pagination ?? { page, limit, total: 0, pages: 0 };
 
   useEffect(() => {
     // sync URL status filter
@@ -79,8 +77,6 @@ export function CustomerBookings() {
 
   const active = bookings.filter((b) => ACTIVE_STATUSES.includes(b.status));
   const completed = bookings.filter((b) => b.status === 'COMPLETED');
-  const cancelled = bookings.filter((b) => b.status === 'CANCELLED');
-  const disputed = bookings.filter((b) => b.status === 'DISPUTED');
 
   const totalSpend = completed.reduce((sum, b) => sum + Number(b.totalAmount ?? 0), 0);
   const totalDistance = active.reduce((sum, b) => sum + Number(b.distanceKm ?? 0), 0);

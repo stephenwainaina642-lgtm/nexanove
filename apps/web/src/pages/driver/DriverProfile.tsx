@@ -1,21 +1,24 @@
-import { useState, useEffect, useParams } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { Link, useNavigate } from 'react-router-dom';
-import {
-  UserCheck, ArrowRight, Button, Input, Select, Textarea, Checkbox, Switch, Avatar,
-  EmptyState, Skeleton, SectionCard, StatCard, MiniStat, formatKes, formatDateTime,
-  formatNumber, maskPhone, normalizeKenyanPhone, isValidKenyanPhone, BOOKING_STATUS,
-  PAYMENT_STATUS, PAYOUT_STATUS, TICKET_STATUS, statusMeta, TONE_CLASSES, TONE_DOT,
-  SERVICE_LABELS, VEHICLE_CATEGORY_LABELS,
-} from '@/components/ui';
-import { apiGet, apiPatch } from '@/lib/api';
+import { Link } from 'react-router-dom';
 import { useAuthStore } from '@/stores/auth';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useEffect, useState } from 'react';
+import { apiGet, apiPatch } from '@/lib/api';
+import { SectionCard } from '@/components/portal/shared';
+import { EmptyState, Skeleton } from '@/components/ui/Feedback';
+import { ArrowRight, Calendar, CheckCircle2, Package, ShieldAlert, UserCheck } from 'lucide-react';
+import { StatCard } from '@/components/ui/StatCard';
+import { SERVICE_LABELS, formatDate, formatKes, formatNumber, maskPhone } from '@/lib/format';
+import { toast } from '@/stores/toast';
+import { Input, Select, Textarea } from '@/components/ui/Field';
+import { Button } from '@/components/ui/Button';
 import { cn } from '@/lib/cn';
 
 export function DriverProfile() {
-  const { id } = useParams<{ id: string }>();
   const user = useAuthStore((s) => s.user)!;
   const queryClient = useQueryClient();
+
+  const [editing, setEditing] = useState(false);
+  const [form, setForm] = useState<Record<string, any>>({});
 
   // Load driver profile
   const { data: profile, isLoading } = useQuery({
@@ -24,29 +27,32 @@ export function DriverProfile() {
     staleTime: 30_000,
   });
 
-  if (isLoading) return <SectionCard><Skeleton key={0} className="h-[300px]" /></SectionCard>;
-  if (!profile?.data?.profile) return <SectionCard><EmptyState icon={UserCheck} title="Profile not found" /></SectionCard>;
-
-  const driverProfile = profile.data.profile;
-  const requirements = profile.data.requirements || {};
-  const availability = driverProfile?.availability || {};
-
-  const [editing, setEditing] = useState(false);
-  const [form, setForm] = useState<Record<string, unknown>>({
-    nationalIdNumber: driverProfile?.nationalIdNumber || '',
-    licenseNumber: driverProfile?.licenseNumber || '',
-    licenseExpiry: driverProfile?.licenseExpiry || '',
-    payoutMethod: driverProfile?.payoutMethod || '',
-    payoutPhone: driverProfile?.payoutPhone || '',
-    payoutBankDetails: driverProfile?.payoutBankDetails || {},
-  });
-
   // Load offers
   const { data: offers, isLoading: offersLoading } = useQuery({
     queryKey: ['drivers', 'offers', user.id],
     queryFn: () => apiGet<any[]>('/api/v1/drivers/offers', { limit: 10 }),
     staleTime: 30_000,
   });
+
+  useEffect(() => {
+    const driverProfile = profile?.profile;
+    if (!driverProfile) return;
+    setForm({
+      nationalIdNumber: driverProfile?.nationalIdNumber || '',
+      licenseNumber: driverProfile?.licenseNumber || '',
+      licenseExpiry: driverProfile?.licenseExpiry || '',
+      payoutMethod: driverProfile?.payoutMethod || '',
+      payoutPhone: driverProfile?.payoutPhone || '',
+      payoutBankDetails: driverProfile?.payoutBankDetails || {},
+    });
+  }, [profile]);
+
+  if (isLoading) return <SectionCard><Skeleton key={0} className="h-[300px]" /></SectionCard>;
+  if (!profile?.profile) return <SectionCard><EmptyState icon={UserCheck} title="Profile not found" /></SectionCard>;
+
+  const driverProfile = profile.profile;
+  const requirements = profile.requirements || {};
+
 
   if (offersLoading) return <SectionCard><Skeleton key={0} className="h-[300px]" /></SectionCard>;
 
@@ -74,7 +80,7 @@ export function DriverProfile() {
             <form onSubmit={async (e: React.FormEvent) => {
               e.preventDefault();
               const { nationalIdNumber, licenseNumber, licenseExpiry, payoutMethod, payoutPhone, payoutBankDetails } = form;
-              await apiPatch('/api/v1/drivers/me', { nationalIdNumber, licenseNumber, licenseExpiry, payoutMethod, payoutPhone, payoutBankDetails });
+              await apiPatch<any>('/api/v1/drivers/me', { nationalIdNumber, licenseNumber, licenseExpiry, payoutMethod, payoutPhone, payoutBankDetails });
               setEditing(false);
               void queryClient.invalidateQueries({ queryKey: ['drivers', 'me'] });
               toast.success('Profile updated', 'Your driver profile has been saved.');
@@ -137,7 +143,7 @@ export function DriverProfile() {
         </SectionCard>
 
         {/* Pending offers */}
-        {(!editing && offers?.length > 0) && (
+        {(!editing && offers && offers.length > 0) && (
           <SectionCard className="mt-6">
             <h2 className="text-[15px] font-semibold tracking-tight text-navy-950 mb-3">Pending offers</h2>
             <p className="text-sm text-slate-500">You have {offers.length} pending offer(s).</p>

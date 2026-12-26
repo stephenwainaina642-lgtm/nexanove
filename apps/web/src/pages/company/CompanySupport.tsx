@@ -1,21 +1,21 @@
-import { useState } from 'react';
+import { useCompanyContext } from '@/stores/company';
+import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { Link, useNavigate } from 'react-router-dom';
-import {
-  Headphones, LifeBuoy, ShieldAlert, CheckCircle2, Clock, ArrowRight, Button,
-  EmptyState, Skeleton, SectionCard, StatCard, MiniStat,
-} from '@/components/ui';
 import { apiGet } from '@/lib/api';
-import { useAuthStore, useCompanyStore } from '@/stores/auth';
-import { formatKes, formatDateTime } from '@/lib/format';
+import { ErrorBlock, SectionCard } from '@/components/portal/shared';
+import { EmptyState, Skeleton } from '@/components/ui/Feedback';
+import { CheckCircle2, Clock, Headphones, LifeBuoy, Package, ShieldAlert } from 'lucide-react';
+import { StatCard } from '@/components/ui/StatCard';
+import { Button, buttonClasses } from '@/components/ui/Button';
+import { TicketStatusBadge } from '@/components/ui/Badge';
+import { formatDateTime } from '@/lib/format';
 
 export function CompanySupport() {
-  const user = useAuthStore((s) => s.user)!;
-  const { company } = useCompanyStore();
-  const navigate = useNavigate();
+  const { company } = useCompanyContext();
 
   const { data: tickets, isLoading, isError, refetch } = useQuery({
     queryKey: ['companies', company?.id, 'support-tickets'],
+    enabled: Boolean(company?.id),
     queryFn: () => apiGet<any[]>(`/api/v1/support/tickets`, { limit: 20 }),
     refetchInterval: 30_000,
   });

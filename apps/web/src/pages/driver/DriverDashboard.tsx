@@ -1,20 +1,17 @@
-import { useState, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useNavigate } from 'react-router-dom';
-import {
-  Gauge, ClipboardList, Wallet, Package, UserCheck, LifeBuoy, ArrowRight, Button,
-  EmptyState, Skeleton, SectionCard, StatCard, MiniStat, Badge, formatKes, formatNumber,
-  formatDateTime, SERVICE_LABELS, VEHICLE_CATEGORY_LABELS, BOOKING_STATUS, PAYMENT_STATUS,
-  PAYOUT_STATUS, TICKET_STATUS, statusMeta, TONE_CLASSES, TONE_DOT,
-} from '@/components/ui';
 import { apiGet } from '@/lib/api';
-import { useAuthStore } from '@/stores/auth';
-import { cn } from '@/lib/cn';
-import { useDebounced } from '@/lib/hooks';
+import { SectionCard } from '@/components/portal/shared';
+import { Skeleton } from '@/components/ui/Feedback';
+import { APPROVAL_STATUS, SERVICE_LABELS, formatDate, formatDateTime, formatKes, formatNumber, statusMeta } from '@/lib/format';
+import { CheckCircle2, Clock, Gauge, ShieldAlert, Truck } from 'lucide-react';
+import { Button, buttonClasses } from '@/components/ui/Button';
+import { StatCard } from '@/components/ui/StatCard';
+import { Badge } from '@/components/ui/Badge';
+import { TrendChart } from '@/components/Charts';
 
 export function DriverDashboard() {
-  const user = useAuthStore((s) => s.user)!;
-  const queryClient = useQueryClient();
+  const navigate = useNavigate();
 
   // Dashboard data
   const { data: dashboard, isLoading } = useQuery({
@@ -34,15 +31,12 @@ export function DriverDashboard() {
   const ratingCount = profile.ratingCount ?? 0;
   const completedTrips = profile.completedTrips ?? 0;
   const cancelledTrips = profile.cancelledTrips ?? 0;
-  const totalOffers = profile.totalOffers ?? 0;
-  const acceptedOffers = profile.acceptedOffers ?? 0;
-  const acceptanceRate = totalOffers > 0 ? Math.round((acceptedOffers / totalOffers) * 100) : 0;
   const totalEarnings = profile.totalEarnings ?? 0;
   const availableEarnings = dashboard?.earnings?.available ?? 0;
   const pendingPayout = dashboard?.earnings?.pendingPayout ?? 0;
 
   // Status badge for profile
-  const approvalMeta = statusMeta({ label: 'Pending review', tone: 'amber' }, profile.approvalStatus ?? 'PENDING');
+  const approvalMeta = statusMeta(APPROVAL_STATUS, profile.approvalStatus ?? 'PENDING');
 
   return (
     <div className="min-h-screen bg-canvas">
@@ -65,7 +59,7 @@ export function DriverDashboard() {
         <SectionCard>
           {/* Profile summary */}
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <StatCard label="Approval status" value={approvalMeta.label} hint={approvalMeta.description} icon={ShieldAlert} tone={approvalMeta.tone} />
+            <StatCard label="Approval status" value={approvalMeta.label} hint={approvalMeta.description} icon={ShieldAlert} tone={approvalMeta.tone === 'neutral' ? 'slate' : approvalMeta.tone} />
             <StatCard label="Rating" value={`${ratingAvg.toFixed(1)}/5`} hint={`${ratingCount} ratings`} icon={CheckCircle2} tone="green" />
             <StatCard label="Completed trips" value={formatNumber(completedTrips)} icon={Truck} tone="navy" />
             <StatCard label="Cancelled" value={formatNumber(cancelledTrips)} icon={Clock} tone="red" />

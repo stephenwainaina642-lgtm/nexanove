@@ -1,26 +1,24 @@
-import { useState, useEffect } from 'react';
+import { useCompanyContext } from '@/stores/company';
 import { useQuery } from '@tanstack/react-query';
-import { Link, useNavigate } from 'react-router-dom';
-import {
-  ClipboardList, Package, ArrowRight, Button, EmptyState, Skeleton, SectionCard, StatCard, MiniStat,
-  formatKes, formatNumber, formatDateTime, BOOKING_STATUS, PAYMENT_STATUS,
-  statusMeta, TONE_CLASSES, TONE_DOT, SERVICE_LABELS, VEHICLE_CATEGORY_LABELS,
-} from '@/components/ui';
+import { useEffect, useState } from 'react';
 import { apiGet } from '@/lib/api';
-import { useAuthStore } from '@/stores/auth';
-import { useCompanyStore } from '@/stores/company';
-import { cn } from '@/lib/cn';
-import { useDebounced } from '@/lib/hooks';
+import { SectionCard, ServiceIcon } from '@/components/portal/shared';
+import { EmptyState, Skeleton } from '@/components/ui/Feedback';
+import { CheckCircle2, ChevronDown, ClipboardList, Package, Plus, Truck } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Button, buttonClasses } from '@/components/ui/Button';
+import { StatCard } from '@/components/ui/StatCard';
+import { SERVICE_LABELS, formatDateTime } from '@/lib/format';
+import { BookingStatusBadge } from '@/components/ui/Badge';
 
 export function CompanyBookings() {
-  const user = useAuthStore((s) => s.user)!;
-  const { company } = useCompanyStore();
-  const queryClient = useQueryClient();
+  const { company } = useCompanyContext();
   const [statusFilter, setStatusFilter] = useState<'ACTIVE' | 'COMPLETED' | 'CANCELLED' | 'DISPUTED' | 'ALL'>('ACTIVE');
-  const [search, setSearch] = useState<string>('');
+  const [search] = useState<string>('');
 
-  const { data: bookings, isLoading, refetch } = useQuery({
+  const { data: bookings, isLoading } = useQuery({
     queryKey: ['companies', company?.id, 'bookings', statusFilter, search],
+    enabled: Boolean(company?.id),
     queryFn: () => apiGet<{ data: any[]; pagination: { page: number; limit: number; total: number; pages: number } }>(`/api/v1/companies/${company?.id}/bookings`, {
       limit: 20,
       status: statusFilter === 'ALL' ? undefined : statusFilter,
@@ -28,11 +26,6 @@ export function CompanyBookings() {
     }),
     refetchInterval: 30_000,
   });
-
-  if (isLoading) return <SectionCard><Skeleton key={0} className="h-[250px]" /></SectionCard>;
-
-  const myBookings = bookings?.data ?? [];
-  const pagination = bookings?.pagination ?? { page: 1, limit: 20, total: 0, pages: 0 };
 
   useEffect(() => {
     const urlParams = new URLSearchParams();
@@ -47,7 +40,11 @@ export function CompanyBookings() {
     if (urlStatus && ['ACTIVE', 'COMPLETED', 'CANCELLED', 'DISPUTED', 'ALL'].includes(urlStatus)) {
       setStatusFilter(urlStatus as any);
     }
-  }, [statusFilter]);
+  }, []);
+
+  if (isLoading) return <SectionCard><Skeleton key={0} className="h-[250px]" /></SectionCard>;
+
+  const myBookings = bookings?.data ?? [];
 
   if (myBookings.length === 0 && statusFilter !== 'ALL') {
     return (
@@ -68,8 +65,6 @@ export function CompanyBookings() {
 
   const active = myBookings.filter((b: any) => ['SEARCHING_FOR_DRIVER', 'DRIVER_ASSIGNED', 'DRIVER_ARRIVING', 'AT_PICKUP', 'LOADING', 'IN_TRANSIT', 'AT_DESTINATION', 'UNLOADING'].includes(b.status));
   const completed = myBookings.filter((b: any) => b.status === 'COMPLETED');
-  const cancelled = myBookings.filter((b: any) => b.status === 'CANCELLED');
-  const disputed = myBookings.filter((b: any) => b.status === 'DISPUTED');
 
   return (
     <div className="min-h-screen bg-canvas">

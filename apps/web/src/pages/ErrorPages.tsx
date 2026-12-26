@@ -1,10 +1,9 @@
+import { homePathForUser, useAuthStore } from '@/stores/auth';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Compass, Home, ShieldAlert } from 'lucide-react';
 import { Logo } from '@/components/ui/Logo';
-import { Button } from '@/components/ui/Button';
-import { buttonClasses } from '@/components/ui/Button';
+import { ArrowLeft, Compass, Home, ShieldAlert } from 'lucide-react';
+import { Button, buttonClasses } from '@/components/ui/Button';
 import { useDocumentTitle } from '@/lib/hooks';
-import { useAuthStore, homePathForUser } from '@/stores/auth';
 
 function ErrorShell({
   code,

@@ -1,13 +1,14 @@
-import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { Link, useNavigate } from 'react-router-dom';
-import {
-  LifeBuoy, Headphones, ShieldAlert, CheckCircle2, Clock, ArrowRight, Button,
-  EmptyState, Skeleton, SectionCard, StatCard, MiniStat,
-} from '@/components/ui';
-import { apiGet } from '@/lib/api';
 import { useAuthStore } from '@/stores/auth';
-import { formatKes, formatDateTime } from '@/lib/format';
+import { Link, useNavigate } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import { apiGet } from '@/lib/api';
+import { ErrorBlock, SectionCard } from '@/components/portal/shared';
+import { EmptyState, Skeleton } from '@/components/ui/Feedback';
+import { CheckCircle2, Clock, Headphones, LifeBuoy, Package, ShieldAlert } from 'lucide-react';
+import { StatCard } from '@/components/ui/StatCard';
+import { Button, buttonClasses } from '@/components/ui/Button';
+import { TicketStatusBadge } from '@/components/ui/Badge';
+import { formatDateTime } from '@/lib/format';
 
 export function DriverSupport() {
   const user = useAuthStore((s) => s.user)!;

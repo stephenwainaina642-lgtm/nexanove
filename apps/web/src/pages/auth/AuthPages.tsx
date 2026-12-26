@@ -1,16 +1,16 @@
-import { useState, type FormEvent, type ReactNode } from 'react';
-import { Link, Navigate, useNavigate, useSearchParams, useLocation } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, Building2, CheckCircle2, Eye, EyeOff, KeyRound, ShieldCheck, Smartphone, Truck, UserRound } from 'lucide-react';
-import { ApiError, errorMessage, fieldErrors, apiPost } from '@/lib/api';
-import { useDocumentTitle } from '@/lib/hooks';
-import { cn } from '@/lib/cn';
-import { isValidKenyanPhone, normalizeKenyanPhone } from '@/lib/format';
-import { useAuthStore, homePathForUser } from '@/stores/auth';
-import { toast } from '@/stores/toast';
+import { type FormEvent, type ReactNode, useState } from 'react';
 import { Logo } from '@/components/ui/Logo';
-import { Button } from '@/components/ui/Button';
+import { ArrowLeft, ArrowRight, Building2, CheckCircle2, Eye, EyeOff, KeyRound, ShieldCheck, Smartphone, Truck, UserRound } from 'lucide-react';
 import { Checkbox, Input } from '@/components/ui/Field';
 import { InlineAlert } from '@/components/ui/Feedback';
+import { useDocumentTitle } from '@/lib/hooks';
+import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { homePathForUser, useAuthStore } from '@/stores/auth';
+import { toast } from '@/stores/toast';
+import { ApiError, apiPost, errorMessage, fieldErrors } from '@/lib/api';
+import { isValidKenyanPhone, normalizeKenyanPhone } from '@/lib/format';
+import { Button } from '@/components/ui/Button';
+import { cn } from '@/lib/cn';
 
 function AuthShell({ title, subtitle, children, footer }: { title: string; subtitle?: ReactNode; children: ReactNode; footer?: ReactNode }) {
   return (
@@ -595,7 +595,7 @@ export function ResetPasswordPage() {
     if (Object.keys(errs).length) return;
     setBusy(true);
     try {
-      await apiPost('/api/v1/auth/reset-password', { identifier: identifier.trim(), code: code.trim(), newPassword: password }, { auth: false });
+      await apiPost<any>('/api/v1/auth/reset-password', { identifier: identifier.trim(), code: code.trim(), newPassword: password }, { auth: false });
       toast.success('Password updated', 'Sign in with your new password.');
       navigate('/login', { replace: true });
     } catch (err) {

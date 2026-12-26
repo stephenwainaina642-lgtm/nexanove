@@ -1,27 +1,18 @@
-import { useState, useParams } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { Link, useNavigate } from 'react-router-dom';
-import {
-  Truck, Package, Clock, MapPin, Receipt, Headphones, ArrowRight, Button,
-  EmptyState, Skeleton, SectionCard, BookingStatusBadge, PaymentStatusBadge, MetaBadge,
-  formatKes, formatDateTime, formatNumber, statusMeta, SERVICE_LABELS, VEHICLE_CATEGORY_LABELS,
-} from '@/components/ui';
-import { apiGet } from '@/lib/api';
-import { useAuthStore } from '@/stores/auth';
-import { useAction } from '@/components/portal/shared';
-import { BOOKING_STATUS, PAYMENT_STATUS, APPROVAL_STATUS, OFFER_STATUS, DISPUTE_STATUS, REFUND_STATUS, PAYOUT_STATUS, TICKET_STATUS } from '@/lib/format';
-import { cn } from '@/lib/cn';
+import { Link, useParams } from 'react-router-dom';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { apiGet, apiPost, errorMessage } from '@/lib/api';
+import { useState } from 'react';
+import { MessagesPanel, SectionCard } from '@/components/portal/shared';
+import { EmptyState, Skeleton } from '@/components/ui/Feedback';
+import { ArrowRight, Truck } from 'lucide-react';
+import { toast } from '@/stores/toast';
+import { MetaBadge, PaymentStatusBadge } from '@/components/ui/Badge';
+import { BOOKING_STATUS, SERVICE_LABELS, formatKes, statusMeta } from '@/lib/format';
+import { Button } from '@/components/ui/Button';
 
-interface PlaceValue {
-  lat: number;
-  lng: number;
-  label: string;
-  address: string;
-}
 
 export function DriverTripDetail() {
   const { id } = useParams<{ id: string }>();
-  const user = useAuthStore((s) => s.user)!;
   const queryClient = useQueryClient();
 
   const bookingQuery = useQuery({
@@ -32,17 +23,13 @@ export function DriverTripDetail() {
 
   const { data: booking, isLoading, isError } = bookingQuery;
 
+  const [, setStatus] = useState<string | undefined>(undefined);
+
   if (isLoading) return <SectionCard><Skeleton key={0} className="h-[300px]" /><Skeleton key={1} className="h-[200px]" /></SectionCard>;
   if (isError || !booking) return <SectionCard><EmptyState icon={Truck} title="Trip not found" /></SectionCard>;
 
   const present = booking; // already presented format
 
-  const [status, setStatus] = useState(present.status);
-  const [note, setNote] = useState<string>('');
-  const [otp, setOtp] = useState<string>('');
-  const [deliveryPhotoFileIds, setDeliveryPhotoFileIds] = useState<string[]>([]);
-  const [signatureFileId, setSignatureFileId] = useState<string | null>(null);
-  const [uploading, setUploading] = useState(false);
 
   // Status transition actions
   const handleStatusChange = async (action: 'NAVIGATE' | 'ARRIVE' | 'START_LOADING' | 'START_TRIP' | 'ARRIVE_DESTINATION' | 'COMPLETE') => {
@@ -65,9 +52,9 @@ export function DriverTripDetail() {
     if (!newStatus) return;
 
     try {
-      const result = await apiPatch(`/api/v1/drivers/bookings/${id}/status`, { action });
-      setStatus(result.data?.status ?? newStatus);
-      toast.success('Status updated', `Booking is now ${result.data?.status ?? newStatus}.`);
+      const result = await apiPost<any>(`/api/v1/drivers/bookings/${id}/status`, { action });
+      setStatus(result?.status ?? newStatus);
+      toast.success('Status updated', `Booking is now ${result?.status ?? newStatus}.`);
       void queryClient.invalidateQueries({ queryKey: ['booking', id] });
     } catch (err: any) {
       toast.error('Failed to update status', errorMessage(err));
@@ -75,11 +62,6 @@ export function DriverTripDetail() {
   };
 
   // Upload proof
-  const handleUpload = async (purpose: 'PICKUP_PROOF' | 'CARGO_PHOTO' | 'DELIVERY_PROOF' | 'SIGNATURE') => {
-    // Upload button would handle file selection
-    // For now, show a placeholder
-    toast.info('Upload proof', `Select a ${purpose} file`);
-  };
 
   return (
     <div className="min-h-screen bg-canvas">

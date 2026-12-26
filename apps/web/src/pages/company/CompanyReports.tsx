@@ -1,26 +1,21 @@
-import { useState, useEffect } from 'react';
+import { useCompanyContext } from '@/stores/company';
 import { useQuery } from '@tanstack/react-query';
-import { Link, useNavigate } from 'react-router-dom';
-import {
-  FileBarChart2, FileText, ArrowRight, Button, EmptyState, Skeleton, SectionCard, StatCard, MiniStat,
-  formatKes, formatNumber, formatDateTime, BOOKING_STATUS, PAYMENT_STATUS,
-  statusMeta, TONE_CLASSES, TONE_DOT,
-} from '@/components/ui';
+import { useEffect, useState } from 'react';
 import { apiGet, downloadFromApi } from '@/lib/api';
-import { useAuthStore } from '@/stores/auth';
-import { useCompanyStore } from '@/stores/company';
-import { cn } from '@/lib/cn';
-import { useDebounced } from '@/lib/hooks';
+import { SectionCard } from '@/components/portal/shared';
+import { EmptyState, Skeleton } from '@/components/ui/Feedback';
+import { formatDateTime, formatKes, formatNumber } from '@/lib/format';
+import { FileBarChart2, FileText } from 'lucide-react';
+import { Button } from '@/components/ui/Button';
 
 export function CompanyReports() {
-  const user = useAuthStore((s) => s.user)!;
-  const { company } = useCompanyStore();
-  const queryClient = useQueryClient();
+  const { company } = useCompanyContext();
   const [dateRange, setDateRange] = useState<{ from: string; to: string }>({ from: '', to: '' });
   const [exportType, setExportType] = useState<'bookings' | 'earnings'>('bookings');
 
   const { data: reports, isLoading } = useQuery({
     queryKey: ['companies', company?.id, 'reports', dateRange, exportType],
+    enabled: Boolean(company?.id),
     queryFn: () => apiGet<any>(`/api/v1/companies/${company?.id}/reports`, {
       from: dateRange.from,
       to: dateRange.to,
@@ -55,10 +50,9 @@ export function CompanyReports() {
 
   const rangeLabel = dateRange.from && dateRange.to ? `${formatDateTime(new Date(dateRange.from))} – ${formatDateTime(new Date(dateRange.to))}` : 'Select date range';
 
-  const { data: reportData, isLoading: reportLoading } = reports?.data;
+  const reportData: any = reports ?? {};
 
-  if (reportLoading) return <SectionCard><Skeleton key={0} className="h-[300px]" /></SectionCard>;
-
+  
   return (
     <div className="min-h-screen bg-canvas">
       <nav className="border-b border-navy-100 bg-white px-4 py-3">

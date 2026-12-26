@@ -1,17 +1,14 @@
-import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { Link, useNavigate } from 'react-router-dom';
-import {
-  LifeBuoy, Headphones, ShieldAlert, CheckCircle2, Clock, MapPin, Package, Receipt,
-  ArrowRight, Button, EmptyState, Skeleton, SectionCard, StatCard, MiniStat,
-} from '@/components/ui';
-import { apiGet } from '@/lib/api';
 import { useAuthStore } from '@/stores/auth';
-import { formatKes, formatDateTime, formatNumber } from '@/lib/format';
-import { BOOKING_STATUS, PAYMENT_STATUS, TICKET_STATUS, SERVICE_LABELS } from '@/lib/format';
-import { cn } from '@/lib/cn';
-import { useAction } from '@/components/portal/shared';
-import { SectionCard, EmptyState, Skeleton, StatCard, MiniStat } from '@/components/ui';
+import { useNavigate } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import { apiGet } from '@/lib/api';
+import { ErrorBlock, SectionCard } from '@/components/portal/shared';
+import { EmptyState, Skeleton } from '@/components/ui/Feedback';
+import { CheckCircle2, Headphones, LifeBuoy } from 'lucide-react';
+import { Button } from '@/components/ui/Button';
+import { StatCard } from '@/components/ui/StatCard';
+import { TicketStatusBadge } from '@/components/ui/Badge';
+import { formatDateTime } from '@/lib/format';
 
 export function CustomerSupport() {
   const user = useAuthStore((s) => s.user)!;

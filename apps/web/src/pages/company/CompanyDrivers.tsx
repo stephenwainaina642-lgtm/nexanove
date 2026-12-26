@@ -1,23 +1,21 @@
-import { useState, useEffect } from 'react';
+import { useCompanyContext } from '@/stores/company';
 import { useQuery } from '@tanstack/react-query';
-import { Link, useNavigate } from 'react-router-dom';
-import {
-  Users, ArrowRight, Button, EmptyState, Skeleton, SectionCard, StatCard, MiniStat,
-  formatKes, formatNumber, formatDateTime, BOOKING_STATUS, PAYMENT_STATUS,
-  statusMeta, TONE_CLASSES, TONE_DOT,
-} from '@/components/ui';
 import { apiGet } from '@/lib/api';
-import { useAuthStore } from '@/stores/auth';
-import { useCompanyStore } from '@/stores/company';
+import { SectionCard } from '@/components/portal/shared';
+import { EmptyState, Skeleton } from '@/components/ui/Feedback';
+import { Users } from 'lucide-react';
+import { Button } from '@/components/ui/Button';
 import { cn } from '@/lib/cn';
+import { TONE_CLASSES } from '@/lib/format';
+import { Avatar } from '@/components/ui/Avatar';
+import { Input } from '@/components/ui/Field';
 
 export function CompanyDrivers() {
-  const user = useAuthStore((s) => s.user)!;
-  const { company } = useCompanyStore();
-  const queryClient = useQueryClient();
+  const { company, can } = useCompanyContext();
 
   const { data: drivers, isLoading } = useQuery({
     queryKey: ['companies', company?.id, 'drivers'],
+    enabled: Boolean(company?.id),
     queryFn: () => apiGet<any[]>(`/api/v1/companies/${company?.id}/drivers`),
     staleTime: 30_000,
   });
@@ -48,7 +46,7 @@ export function CompanyDrivers() {
             />
           ) : (
             <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-              {drivers.map((d: any) => (
+              {(drivers ?? []).map((d: any) => (
                 <div key={d.id} className="p-4 border rounded-xl border-navy-100 bg-navy-50 hover:border-navy-200 transition">
                   <div className="grid grid-cols-2 gap-2 mb-3">
                     <span className={cn('flex h-6 w-6 items-center justify-center rounded-xl', TONE_CLASSES.navy)}>{d.user?.avatarUrl ? <Avatar firstName={d.user?.firstName} lastName={d.user?.lastName} size="sm" /> : ''}</span>

@@ -1,30 +1,28 @@
-import { useState, useEffect, useParams } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { Link, useNavigate } from 'react-router-dom';
-import {
-  Truck, Package, CheckCircle2, Clock, MapPin, Receipt, Headphones, ArrowRight, Button,
-  EmptyState, Skeleton, SectionCard, EmptyState as EmptyState2, StatCard, MiniStat, BookingStatusBadge, PaymentStatusBadge,
-  MetaBadge, Tabs, TabsItem, TabsPanel, TrendChart, UploadButton, LocationPicker, MessagesPanel,
-  Stars,
-} from '@/components/ui';
+import { apiPost, errorMessage } from '@/lib/api';
+import { toast } from '@/stores/toast';
+import { Link, useParams } from 'react-router-dom';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiGet } from '@/lib/api';
-import { useAuthStore } from '@/stores/auth';
-import { useAction } from '@/components/portal/shared';
-import { BOOKING_STATUS, PAYMENT_STATUS, APPROVAL_STATUS, OFFER_STATUS, DISPUTE_STATUS, REFUND_STATUS, PAYOUT_STATUS, TICKET_STATUS, SERVICE_LABELS, VEHICLE_CATEGORY_LABELS, statusMeta } from '@/lib/format';
-import { cn } from '@/lib/cn';
-import { useDebounced } from '@/lib/hooks';
+import { BookingTimeline, ErrorBlock, MessagesPanel, SectionCard, Stars } from '@/components/portal/shared';
+import { EmptyState as EmptyState2, Skeleton } from '@/components/ui/Feedback';
+import { ArrowRight, Truck } from 'lucide-react';
+import { BOOKING_STATUS, VEHICLE_CATEGORY_LABELS, formatDateTime, formatKes, statusMeta } from '@/lib/format';
+import { MetaBadge, PaymentStatusBadge } from '@/components/ui/Badge';
 
-interface PlaceValue {
-  lat: number;
-  lng: number;
-  label: string;
-  address: string;
-}
 
 export function CustomerBookingDetail() {
   const { id } = useParams<{ id: string }>();
-  const user = useAuthStore((s) => s.user)!;
   const queryClient = useQueryClient();
+
+  const act = async (action: 'cancel' | 'confirm-delivery', body?: { reason: string }) => {
+    try {
+      await apiPost(`/api/v1/bookings/${id}/${action}`, body);
+      toast.success('Booking updated');
+      void queryClient.invalidateQueries({ queryKey: ['booking', id] });
+    } catch (err) {
+      toast.error('Action failed', errorMessage(err));
+    }
+  };
 
   const bookingQuery = useQuery({
     queryKey: ['booking', id],
@@ -32,14 +30,8 @@ export function CustomerBookingDetail() {
     staleTime: 30_000,
   });
 
-  const trackingQuery = useQuery({
-    queryKey: ['booking', id, 'tracking'],
-    queryFn: () => apiGet<any>(`/api/v1/bookings/${id}/tracking`),
-    staleTime: 15_000,
-  });
 
   const { data: booking, isLoading: bookingLoading, isError: bookingError } = bookingQuery;
-  const { data: tracking, isLoading: trackingLoading, isError: trackingError } = trackingQuery;
 
   if (bookingLoading) return <SectionCard><Skeleton key={0} className="h-[300px]" /><Skeleton key={1} className="h-[200px]" /></SectionCard>;
 
@@ -48,22 +40,6 @@ export function CustomerBookingDetail() {
   if (!booking) return <SectionCard><EmptyState2 icon={Truck} title="Booking not found" description="The booking may have been moved or deleted." /></SectionCard>;
 
   const present = booking; // already presented by the API
-
-  const [statusFilter, setStatusFilter] = useState<'ACTIVE' | 'COMPLETED' | 'CANCELLED' | 'DISPUTED' | 'ALL'>('ACTIVE');
-
-  useEffect(() => {
-    const urlParams = new URLSearchParams(window.location.search);
-    const urlStatus = urlParams.get('status');
-    if (urlStatus && ['ACTIVE', 'COMPLETED', 'CANCELLED', 'DISPUTED', 'ALL'].includes(urlStatus)) {
-      setStatusFilter(urlStatus as any);
-    }
-  }, []);
-
-  useEffect(() => {
-    const urlParams = new URLSearchParams();
-    if (statusFilter !== 'ALL') urlParams.set('status', statusFilter);
-    window.history.pushState({}, '', `/app/bookings/${id}?status=${urlParams.toString()}`);
-  }, [statusFilter, id]);
 
   // Render status badges
   const statusMetaArr = statusMeta(BOOKING_STATUS, present.status);
@@ -179,7 +155,7 @@ export function CustomerBookingDetail() {
             {/* Photos */}
             {present.photos && present.photos.length > 0 && (
               <div className="mt-4 grid grid-cols-2 gap-3">
-                {present.photos.map((p: any, i: number) => (
+                {present.photos.map((p: any) => (
                   <div key={p.id} className="rounded-xl bg-navy-50 p-3">
                     <p className="text-xs text-slate-500">{p.kind}</p>
                     <a href={`/api/v1/files/${p.fileId}`} className="text-[11px] font-medium text-navy-600 hover:text-navy-800" download>Download</a>
@@ -235,12 +211,11 @@ export function CustomerBookingDetail() {
             {/* Actions */}
             {present.status !== 'COMPLETED' && present.status !== 'CANCELLED' && (
               <div className="mt-6 pt-4 border-t border-navy-50">
-                <button onClick={() => setStatusFilter('ACTIVE')} className="mb-2 inline-flex items-center gap-1.5 text-[13px] font-medium text-navy-700 hover:text-navy-900">Track booking</button>
                 {present.paymentStatus !== 'SUCCEEDED' && (
-                  <button onClick={() => window.confirm('Cancel this booking?') ? window.location.href = `/app/bookings/${present.id}/cancel` : null} className="mb-2 inline-flex items-center gap-1.5 text-[13px] font-medium text-red-600 hover:text-red-800">Cancel booking</button>
+                  <button onClick={() => { const reason = window.prompt('Why are you cancelling this booking?'); if (reason) void act('cancel', { reason }); }} className="mb-2 inline-flex items-center gap-1.5 text-[13px] font-medium text-red-600 hover:text-red-800">Cancel booking</button>
                 )}
                 {present.paymentStatus === 'PENDING' && (
-                  <button onClick={() => window.confirm('Confirm delivery?') ? window.location.href = `/app/bookings/${present.id}/confirm-delivery` : null} className="inline-flex items-center gap-1.5 text-[13px] font-medium text-volt-600 hover:text-volt-800">Confirm delivery</button>
+                  <button onClick={() => { if (window.confirm('Confirm delivery?')) void act('confirm-delivery'); }} className="inline-flex items-center gap-1.5 text-[13px] font-medium text-volt-600 hover:text-volt-800">Confirm delivery</button>
                 )}
               </div>
             )}

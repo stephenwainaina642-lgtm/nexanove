@@ -1,16 +1,14 @@
-import { useState, useNavigate, useQuery } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowRight, Package, Truck, Home, Users, Calendar, MapPin, Package as PackageIcon, Receipt, Clock, Phone, CheckCircle2, ShieldAlert, CalendarClock } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
+import { useState } from 'react';
 import { apiGet, apiPost } from '@/lib/api';
-import { formatKes, formatKesCompact, formatDateTime, formatDate } from '@/lib/format';
+import { ErrorBlock, SectionCard, ServiceIcon } from '@/components/portal/shared';
+import { toast } from '@/stores/toast';
 import { cn } from '@/lib/cn';
-import { useAuthStore } from '@/stores/auth';
-import { useAction } from '@/components/portal/shared';
-import { ServiceIcon, serviceLabel, ErrorBlock, BookingStatusBadge, PaymentStatusBadge, SectionCard, EmptyState, Skeleton, TrendChart, StatCard, MiniStat, BookingCard } from '@/components/ui';
-import { MapView, LocationPicker } from '@/components';
-import { ACTIVE_STATUSES, BOOKING_STATUS, PAYMENT_STATUS, SERVICE_LABELS, SERVICE_DESCRIPTIONS, VEHICLE_CATEGORY_LABELS } from '@/lib/format';
-import { useDebounced } from '@/lib/hooks';
+import { ArrowRight, Package as PackageIcon, Truck } from 'lucide-react';
+import { SERVICE_DESCRIPTIONS, SERVICE_LABELS, VEHICLE_CATEGORY_LABELS, formatKesCompact } from '@/lib/format';
+import { LocationPicker } from '@/components/LocationPicker';
+import { EmptyState } from '@/components/ui/Feedback';
 
 const SERVICE_SHORTCUTS = [
   { code: 'CARGO', title: 'Cargo delivery', blurb: 'Parcels, stock & materials', tint: 'bg-navy-50 text-navy-800' },
@@ -21,8 +19,6 @@ const SERVICE_SHORTCUTS = [
 
 export function CustomerBookMovePage() {
   const navigate = useNavigate();
-  const user = useAuthStore((s) => s.user)!;
-  const queryClient = useQueryClient();
 
   // Step 1: services selection
   const [step, setStep] = useState(1);
@@ -30,7 +26,7 @@ export function CustomerBookMovePage() {
   const [selectedVehicleCategory, setSelectedVehicleCategory] = useState<'MOTORCYCLE' | 'TUK_TUK' | 'PICKUP' | 'SMALL_VAN' | 'PANEL_VAN' | 'CANTER'>('MOTORCYCLE');
   const [pickup, setPickup] = useState<{ lat: number; lng: number; label: string; address: string }>({ lat: -1.2864, lng: 36.8174, label: 'Current location', address: '' });
   const [destination, setDestination] = useState<{ lat: number; lng: number; label: string; address: string }>({ lat: -1.2864, lng: 36.8174, label: 'Nairobi', address: 'Nairobi, Kenya' });
-  const [details, setDetails] = useState<Record<string, unknown>>({});
+  const [details] = useState<Record<string, any>>({});
   const [additionalServices, setAdditionalServices] = useState<string[]>([]);
   const [promoCode, setPromoCode] = useState<string>('');
   const [loading, setLoading] = useState(false);
@@ -41,7 +37,7 @@ export function CustomerBookMovePage() {
   const [selectedQuote, setSelectedQuote] = useState<{ vehicleCategory: string; name: string; description: string; icon: string; maxWeightKg: number; maxVolumeM3: number; maxPassengers: number; quote: string } | null>(null);
 
   // Step 3: checkout
-  const [checkoutData, setCheckoutData] = useState<Record<string, unknown>>({});
+  const [checkoutData, setCheckoutData] = useState<Record<string, any>>({});
   const [paymentMethod, setPaymentMethod] = useState<'CASH' | 'MPESA'>('CASH');
   const [mpesaPhone, setMpesaPhone] = useState<string>('');
   const [isScheduled, setIsScheduled] = useState(false);
@@ -50,14 +46,13 @@ export function CustomerBookMovePage() {
   // Load services
   const { data: services, isLoading: servicesLoading } = useQuery({
     queryKey: ['services'],
-    queryFn: () => apiGet<{ code: string; name: string; description: string }[]>('/api/v1/services'),
+    queryFn: () => apiGet<{ code: string; name: string; description: string }[]>('/api/v1/catalog/services'),
   });
 
   if (servicesLoading) return <SectionCard title="Loading services" description="Please wait..." />;
 
   const go = (target: number) => setStep(target);
 
-  const prev = () => step > 1 ? setStep(step - 1) : null;
 
   const handlePickupChange = (value: { lat: number; lng: number; label: string; address: string }) => setPickup(value);
   const handleDestinationChange = (value: { lat: number; lng: number; label: string; address: string }) => setDestination(value);
@@ -289,7 +284,7 @@ export function CustomerBookMovePage() {
                   <div className="grid gap-3 sm:grid-cols-2">
                     {quoteOptions.map((q) => (
                       <div key={q.vehicleCategory} className="p-4 border rounded-xl border-navy-100 bg-navy-50 hover:border-navy-200 transition">
-                        <span className={cn('flex h-6 w-6 items-center justify-center rounded-xl', q.tint ?? 'bg-navy-50 text-navy-800')}>{q.icon ? <PackageIcon className="h-3 w-3" /> : ''}</span>
+                        <span className={cn('flex h-6 w-6 items-center justify-center rounded-xl', (q as any).tint ?? 'bg-navy-50 text-navy-800')}>{q.icon ? <PackageIcon className="h-3 w-3" /> : ''}</span>
                         <div className="min-w-0">
                           <p className="font-medium text-navy-950">{q.name}</p>
                           <p className="text-sm text-slate-500">{q.description}</p>
@@ -364,7 +359,7 @@ export function CustomerBookMovePage() {
                         placeholder="2547XXXXXXXX"
                         value={mpesaPhone}
                         onChange={(e) => setMpesaPhone(e.target.value.trim())}
-                        maxLength="15"
+                        maxLength={15}
                         className="input"
                       />
                       <p className="mt-1 text-xs text-slate-500">Kenyan phone number without the leading +.</p>
@@ -397,8 +392,8 @@ export function CustomerBookMovePage() {
               <div className="mt-6 p-4 border border-navy-200 rounded-xl bg-navy-50/30">
                 <p className="font-medium text-navy-950">Quote summary</p>
                 <p className="mt-1 text-sm text-slate-500">Base fare + distance charge + vehicle charge</p>
-                {selectedQuote.additionalServices && selectedQuote.additionalServices.length > 0 && (
-                  <p className="mt-1 text-xs text-slate-500">Additional services: {selectedQuote.additionalServices.map((s: string) => s.replace(/_/g, ' ')).join(', ')}</p>
+                {(selectedQuote as any).additionalServices && (selectedQuote as any).additionalServices.length > 0 && (
+                  <p className="mt-1 text-xs text-slate-500">Additional services: {(selectedQuote as any).additionalServices.map((s: string) => s.replace(/_/g, ' ')).join(', ')}</p>
                 )}
               </div>
 

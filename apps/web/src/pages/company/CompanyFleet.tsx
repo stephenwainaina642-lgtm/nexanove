@@ -1,30 +1,26 @@
-import { useState, useEffect } from 'react';
+import { useCompanyContext } from '@/stores/company';
 import { useQuery } from '@tanstack/react-query';
-import { Link, useNavigate } from 'react-router-dom';
-import {
-  MapIcon, ArrowRight, Button, EmptyState, Skeleton, SectionCard, StatCard, MiniStat,
-  formatKes, formatNumber, formatDateTime, BOOKING_STATUS, PAYMENT_STATUS,
-  statusMeta, TONE_CLASSES, TONE_DOT, SERVICE_LABELS, VEHICLE_CATEGORY_LABELS,
-} from '@/components/ui';
 import { apiGet } from '@/lib/api';
-import { useAuthStore } from '@/stores/auth';
-import { useCompanyStore } from '@/stores/company';
+import { SectionCard } from '@/components/portal/shared';
+import { EmptyState, Skeleton } from '@/components/ui/Feedback';
+import { MapIcon, Package } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { SERVICE_LABELS, TONE_CLASSES, formatDateTime } from '@/lib/format';
 import { cn } from '@/lib/cn';
+import { Button } from '@/components/ui/Button';
 
 export function CompanyFleet() {
-  const user = useAuthStore((s) => s.user)!;
-  const { company } = useCompanyStore();
-  const queryClient = useQueryClient();
+  const { company } = useCompanyContext();
 
   const { data: fleet, isLoading } = useQuery({
     queryKey: ['companies', company?.id, 'live'],
+    enabled: Boolean(company?.id),
     queryFn: () => apiGet<any>(`/api/v1/companies/${company?.id}/live`),
     staleTime: 15_000,
   });
 
   if (isLoading) return <SectionCard><Skeleton key={0} className="h-[300px]" /></SectionCard>;
 
-  const drivers = fleet?.data?.drivers || [];
   const activeBooking = fleet?.data?.activeBooking;
 
   return (

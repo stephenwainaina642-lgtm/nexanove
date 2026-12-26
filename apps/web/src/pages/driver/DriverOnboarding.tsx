@@ -1,21 +1,22 @@
-import { useState, useEffect } from 'react';
-import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
-import {
-  ArrowLeft, CheckCircle2, Clock, ShieldAlert, Package, ArrowRight, Button, Input,
-  Select, Textarea, Checkbox, Skeleton, SectionCard, EmptyState, StatCard, MiniStat,
-  formatKes, formatDateTime, formatNumber, BOOKING_STATUS, PAYMENT_STATUS,
-  statusMeta, TONE_CLASSES, TONE_DOT, SERVICE_LABELS, VEHICLE_CATEGORY_LABELS,
-} from '@/components/ui';
-import { apiPost } from '@/lib/api';
-import { useAuthStore } from '@/stores/auth';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useEffect, useState } from 'react';
+import { apiGet, apiPost, errorMessage } from '@/lib/api';
+import { SectionCard } from '@/components/portal/shared';
+import { Skeleton } from '@/components/ui/Feedback';
+import { toast } from '@/stores/toast';
+import { ArrowLeft } from 'lucide-react';
+import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Field';
 import { cn } from '@/lib/cn';
-import { useAction } from '@/components/portal/shared';
 
 export function DriverOnboarding() {
   const navigate = useNavigate();
-  const user = useAuthStore((s) => s.user)!;
   const queryClient = useQueryClient();
+
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const [form, setForm] = useState<Record<string, any>>({});
 
   // Load onboarding form data
   const { data: dashboard, isLoading } = useQuery({
@@ -24,20 +25,23 @@ export function DriverOnboarding() {
     staleTime: 30_000,
   });
 
+  useEffect(() => {
+    const profile = dashboard?.profile;
+    if (!profile) return;
+    setForm({
+      nationalIdNumber: profile?.nationalIdNumber || '',
+      licenseNumber: profile?.licenseNumber || '',
+      licenseExpiry: profile?.licenseExpiry || '',
+      payoutPhone: profile?.payoutPhone || '',
+    });
+  }, [dashboard]);
+
   if (isLoading) return <SectionCard><Skeleton key={0} className="h-[300px]" /></SectionCard>;
 
-  const profile = dashboard?.profile?.data?.profile;
-  const requirements = dashboard?.profile?.data?.requirements || {};
+  const profile = dashboard?.profile;
+  const requirements = dashboard?.requirements || {};
 
-  const [form, setForm] = useState<Record<string, unknown>>({
-    nationalIdNumber: profile?.nationalIdNumber || '',
-    licenseNumber: profile?.licenseNumber || '',
-    licenseExpiry: profile?.licenseExpiry || '',
-    payoutPhone: profile?.payoutPhone || '',
-  });
 
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState('');
 
   // Validate Kenyan phone
   const validatePhone = (phone: string) => {
@@ -61,7 +65,7 @@ export function DriverOnboarding() {
     }
 
     try {
-      await apiPost('/api/v1/drivers/onboarding', {
+      await apiPost<any>('/api/v1/drivers/onboarding', {
         nationalIdNumber: form.nationalIdNumber.trim(),
         licenseNumber: form.licenseNumber.trim(),
         licenseExpiry: form.licenseExpiry,

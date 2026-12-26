@@ -1,34 +1,16 @@
-import { useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
-import {
-  ArrowRight,
-  BadgeCheck,
-  Bike,
-  Building2,
-  ChevronDown,
-  CircleDollarSign,
-  Clock3,
-  Home,
-  MapPinned,
-  Package,
-  Phone,
-  Radar,
-  ShieldCheck,
-  Truck,
-  Users,
-  Wallet,
-  type LucideIcon,
-} from 'lucide-react';
-import { apiGet } from '@/lib/api';
+import { ArrowRight, BadgeCheck, Bike, Building2, ChevronDown, CircleDollarSign, Clock3, Home, LucideIcon, MapPinned, Package, Phone, Radar, ShieldCheck, Truck, Users, Wallet } from 'lucide-react';
 import { useDocumentTitle } from '@/lib/hooks';
+import { homePathForUser, useAuthStore } from '@/stores/auth';
+import { useEffect, useMemo, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { apiGet } from '@/lib/api';
 import { cn } from '@/lib/cn';
-import { formatKes, formatNumber } from '@/lib/format';
-import { useAuthStore, homePathForUser } from '@/stores/auth';
 import { Logo } from '@/components/ui/Logo';
+import { Link } from 'react-router-dom';
 import { buttonClasses } from '@/components/ui/Button';
-import { Spinner } from '@/components/ui/Feedback';
 import { MapView } from '@/components/MapView';
+import { Spinner } from '@/components/ui/Feedback';
+import { formatKes, formatNumber } from '@/lib/format';
 
 interface ServiceRow {
   code: string;

@@ -1,16 +1,17 @@
-import { useState, useEffect } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { Link, useNavigate } from 'react-router-dom';
-import {
-  Users, Package, Truck, Calendar, ShieldAlert, ArrowRight, Button, Input, Select,
-  Textarea, Checkbox, Switch, Avatar, EmptyState, Skeleton, SectionCard, StatCard, MiniStat,
-  formatKes, formatDateTime, formatNumber, maskPhone, normalizeKenyanPhone, isValidKenyanPhone,
-} from '@/components/ui';
-import { apiGet, apiPatch, apiPost } from '@/lib/api';
 import { useAuthStore } from '@/stores/auth';
+import { Link, useNavigate } from 'react-router-dom';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { apiGet, apiPatch } from '@/lib/api';
+import { useState } from 'react';
+import { SectionCard } from '@/components/portal/shared';
+import { EmptyState, Skeleton } from '@/components/ui/Feedback';
+import { Button } from '@/components/ui/Button';
+import { StatCard } from '@/components/ui/StatCard';
+import { Calendar, CheckCircle2, MapPin, Package, ReceiptText, Users } from 'lucide-react';
+import { formatDateTime, maskPhone } from '@/lib/format';
+import { toast } from '@/stores/toast';
+import { Input } from '@/components/ui/Field';
 import { cn } from '@/lib/cn';
-import { BOOKING_STATUS, PAYMENT_STATUS, SERVICE_LABELS, VEHICLE_CATEGORY_LABELS } from '@/lib/format';
-import { useDebounced } from '@/lib/hooks';
 
 export function CustomerProfile() {
   const user = useAuthStore((s) => s.user)!;
@@ -24,18 +25,17 @@ export function CustomerProfile() {
     staleTime: 60_000,
   });
 
-  if (addrsLoading) return <SectionCard><Skeleton key={0} className="h-[300px]" /></SectionCard>;
 
   const [editing, setEditing] = useState(false);
-  const [form, setForm] = useState<Record<string, unknown>>({
+  const [form, setForm] = useState<Record<string, any>>({
     firstName: user.firstName || '',
     lastName: user.lastName || '',
     email: user.email || '',
-    emergencyContactName: user.emergencyContactName || '',
-    emergencyContactPhone: user.emergencyContactPhone || '',
+    emergencyContactName: (user.customerProfile?.emergencyContactName as string) || '',
+    emergencyContactPhone: (user.customerProfile?.emergencyContactPhone as string) || '',
   });
 
-  const [selectedAddressId, setSelectedAddressId] = useState<string | null>(null);
+  const [, setSelectedAddressId] = useState<string | null>(null);
 
   // Load profile
   const meQuery = useQuery({
@@ -44,39 +44,15 @@ export function CustomerProfile() {
     staleTime: 30_000,
   });
 
+
+  if (addrsLoading) return <SectionCard><Skeleton key={0} className="h-[300px]" /></SectionCard>;
   if (meQuery.isLoading) return <SectionCard><Skeleton key={0} className="h-[300px]" /></SectionCard>;
 
   const profile = meQuery.data?.user || user;
 
   // Address CRUD handlers
-  const handleAddAddress = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const { line1, line2, area, city, county, lat, lng, instructions, isDefault } = form;
-    if (!line1?.trim()) return;
-    await apiPost('/api/v1/addresses', {
-      line1: line1.trim(),
-      line2: line2?.trim() || undefined,
-      area: area?.trim() || undefined,
-      city: city?.trim() || 'Nairobi',
-      county: county?.trim() || undefined,
-      lat: lat ?? undefined,
-      lng: lng ?? undefined,
-      instructions: instructions?.trim() || undefined,
-      isDefault,
-    });
-    setForm({ firstName: form.firstName, lastName: form.lastName, email: form.email, emergencyContactName: form.emergencyContactName, emergencyContactPhone: form.emergencyContactPhone });
-    void queryClient.invalidateQueries({ queryKey: ['addresses', user.id] });
-  };
 
-  const handleDeleteAddress = async (id: string) => {
-    await apiDelete(`/api/v1/addresses/${id}`);
-    void queryClient.invalidateQueries({ queryKey: ['addresses', user.id] });
-  };
 
-  const handleSetDefault = async (id: string) => {
-    await apiPatch(`/api/v1/addresses/${id}`, { isDefault: true });
-    void queryClient.invalidateQueries({ queryKey: ['addresses', user.id] });
-  };
 
   return (
     <div className="min-h-screen bg-canvas">
@@ -108,7 +84,7 @@ export function CustomerProfile() {
             <form onSubmit={async (e: React.FormEvent) => {
               e.preventDefault();
               const { firstName, lastName, email, emergencyContactName, emergencyContactPhone } = form;
-              await apiPatch('/api/v1/auth/me', { firstName, lastName, email, emergencyContactName, emergencyContactPhone });
+              await apiPatch<any>('/api/v1/auth/me', { firstName, lastName, email, emergencyContactName, emergencyContactPhone });
               setEditing(false);
               void queryClient.invalidateQueries({ queryKey: ['auth-me'] });
               toast.success('Profile updated', 'Your profile has been saved.');
@@ -162,7 +138,7 @@ export function CustomerProfile() {
                     <Skeleton key={i} className="h-[60px]" />
                   ))}
                 </div>
-              ) : addresses.data?.length === 0 ? (
+              ) : addresses?.length === 0 ? (
                 <EmptyState
                   icon={Package}
                   title="No saved addresses"
@@ -171,7 +147,7 @@ export function CustomerProfile() {
                 />
               ) : (
                 <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-                  {addresses.data?.map((a: any) => (
+                  {addresses?.map((a: any) => (
                     <div key={a.id} className="p-3 border rounded-xl border-navy-100 bg-navy-50 hover:border-navy-200 transition">
                       <p className="font-medium text-navy-900 truncate">{a.line1 || 'Untitled'}</p>
                       <p className="text-xs text-slate-500 line-clamp-1">{[a.area, a.city, a.county].filter(Boolean).join(', ') || '—'}</p>

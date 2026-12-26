@@ -1,20 +1,20 @@
-import { useState } from 'react';
+import { Textarea } from '@/components/ui/Field';
 import { useNavigate } from 'react-router-dom';
-import {
-  Building2, Users, ArrowRight, Button, Input, Select, Textarea, Skeleton, SectionCard, EmptyState,
-  formatKes, formatDateTime, formatNumber, BOOKING_STATUS, PAYMENT_STATUS,
-  statusMeta, TONE_CLASSES, TONE_DOT, SERVICE_LABELS, VEHICLE_CATEGORY_LABELS,
-} from '@/components/ui';
-import { apiPost } from '@/lib/api';
-import { useAuthStore } from '@/stores/auth';
+import { useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
+import { apiPost, errorMessage } from '@/lib/api';
+import { toast } from '@/stores/toast';
+import { Building2 } from 'lucide-react';
+import { SectionCard } from '@/components/portal/shared';
+import { Input } from '@/components/ui/Field';
+import { Button, buttonClasses } from '@/components/ui/Button';
 import { cn } from '@/lib/cn';
 
 export function CompanyRegisterPage() {
   const navigate = useNavigate();
-  const user = useAuthStore((s) => s.user)!;
   const queryClient = useQueryClient();
 
-  const [form, setForm] = useState<Record<string, unknown>>({
+  const [form, setForm] = useState<Record<string, any>>({
     name: '',
     registrationNumber: '',
     email: '',
@@ -24,7 +24,7 @@ export function CompanyRegisterPage() {
   });
 
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState('');
+  const [, setError] = useState('');
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -32,7 +32,7 @@ export function CompanyRegisterPage() {
     setSaving(true);
 
     try {
-      const resp = await apiPost('/api/v1/companies/register', {
+      const resp = await apiPost<any>('/api/v1/companies/register', {
         name: form.name.trim(),
         registrationNumber: form.registrationNumber.trim(),
         email: form.email.trim(),
@@ -40,7 +40,7 @@ export function CompanyRegisterPage() {
         address: form.address.trim(),
         description: form.description.trim(),
       });
-      toast.success('Company registered', resp.data?.message ?? 'Company registered successfully.');
+      toast.success('Company registered', resp?.message ?? 'Company registered successfully.');
       setSaving(false);
       setForm({ name: '', registrationNumber: '', email: '', phone: '', address: '', description: '' });
       // Invalidate companies mine and navigate to company overview
@@ -100,12 +100,12 @@ export function CompanyRegisterPage() {
                 value={form.phone}
                 onChange={(e) => setForm({ ...form, phone: e.target.value })}
                 placeholder="2547XXXXXXXX"
-                maxLength="15"
+                maxLength={15}
                 required
               />
             </div>
 
-            <Input
+            <Textarea
               label="Address"
               value={form.address}
               onChange={(e) => setForm({ ...form, address: e.target.value })}
@@ -114,7 +114,7 @@ export function CompanyRegisterPage() {
               required
             />
 
-            <Input
+            <Textarea
               label="Description"
               value={form.description}
               onChange={(e) => setForm({ ...form, description: e.target.value })}
@@ -123,7 +123,7 @@ export function CompanyRegisterPage() {
             />
 
             <div className="mt-6">
-              <Button type="submit" disabled={saving} className={cn(buttonClasses('primary', 'w-full py-3 rounded-2xl font-medium text-navy-950 transition hover:bg-navy-800 disabled:opacity-50 disabled:pointer-events-none'))}>
+              <Button type="submit" disabled={saving} className={cn(buttonClasses('primary', 'md', 'w-full py-3 rounded-2xl font-medium text-navy-950 transition hover:bg-navy-800 disabled:opacity-50 disabled:pointer-events-none'))}>
                 {saving ? 'Registering…' : 'Register company'}
               </Button>
               <Button variant="outline" type="button" onClick={() => window.history.back()}>Cancel</Button>

@@ -1,18 +1,15 @@
-import { useState, useEffect } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { Link, useNavigate } from 'react-router-dom';
-import {
-  Package, ArrowRight, Button, EmptyState, Skeleton, SectionCard, StatCard, MiniStat,
-  formatKes, formatNumber, formatDateTime, BOOKING_STATUS, PAYMENT_STATUS,
-  statusMeta, TONE_CLASSES, TONE_DOT, SERVICE_LABELS, VEHICLE_CATEGORY_LABELS,
-} from '@/components/ui';
-import { apiGet, apiPost } from '@/lib/api';
 import { useAuthStore } from '@/stores/auth';
+import { useQuery } from '@tanstack/react-query';
+import { apiGet } from '@/lib/api';
+import { SectionCard } from '@/components/portal/shared';
+import { EmptyState, Skeleton } from '@/components/ui/Feedback';
+import { Package } from 'lucide-react';
+import { Button } from '@/components/ui/Button';
 import { cn } from '@/lib/cn';
+import { TONE_CLASSES } from '@/lib/format';
 
 export function DriverVehicles() {
   const user = useAuthStore((s) => s.user)!;
-  const queryClient = useQueryClient();
 
   const { data: vehicles, isLoading } = useQuery({
     queryKey: ['drivers', 'vehicles', user.id],
